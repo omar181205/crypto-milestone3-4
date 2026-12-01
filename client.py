@@ -1,11 +1,5 @@
-# client.py - the mobile app (Milestone 3)
-# 1. Checks the server's certificate with the trusted CA root certificate
-# 2. Checks the server's signature on its Diffie-Hellman public key (stops man-in-the-middle)
-# 3. Makes the session key with ephemeral Diffie-Hellman
-# 4. Signs every transaction with the client's RSA key, then encrypts it with AES-256-GCM
-
 import socket
-import secrets                 # normal Python library, used for random nonces
+import secrets                
 import rsa
 import dh
 import pki
@@ -42,24 +36,21 @@ if not rsa.verify(hello["dh_public"], hello["dh_signature"], server_public):
     raise SystemExit
 print("2. Server's signature on its DH public key: OK")
 
-dh_private, dh_public = dh.make_keys()                  # NEW keys for this session
+dh_private, dh_public = dh.make_keys()                
 send_message(client, {"dh_public": int_to_bytes(dh_public)})
 session_key = dh.secret_to_aes_key(dh.shared_secret(dh_private, bytes_to_int(hello["dh_public"])))
 print("3. Session key created with ephemeral Diffie-Hellman (AES-256)")
 print()
 
-# ---------- transactions ----------
 while True:
     transaction = input("Enter transaction (or press Enter to quit): ")
     if transaction.strip() == "":
         break
 
-    # 1. sign the transaction with the client's private RSA key
     data = transaction.encode()
     signature = rsa.sign(data, client_private)
     inner = pack({"transaction": data, "signature": signature})
 
-    # 2. encrypt with AES-256-GCM (new nonce every time; client_id is the associated data)
     nonce = secrets.token_bytes(12)
     ciphertext, tag = gcm_encrypt(session_key, nonce, inner, aad=client_id.encode())
 

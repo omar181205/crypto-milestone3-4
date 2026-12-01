@@ -34,7 +34,6 @@ def secret_to_aes_key(secret):
     return hashlib.sha256(secret_bytes).digest()
 
 if __name__ == "__main__":
-    # test: Alice and Bob each make keys, then both compute the shared secret
     print("Prime p has", P.bit_length(), "bits")
 
     alice_private, alice_public = make_keys()
