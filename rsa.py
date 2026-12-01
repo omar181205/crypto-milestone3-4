@@ -1,18 +1,9 @@
-# rsa.py - RSA keys and digital signatures written from scratch (no libraries)
-# Public key  (e, n): anyone can have it, used to VERIFY a signature
-# Private key (d, n): only the owner has it, used to SIGN
-# Signing: signature = (padded hash of message) ^ d  mod n
-# Verify : (signature ^ e mod n) must equal the padded hash of the message
+import secrets                 
+import hashlib                 
 
-import secrets                 # built-in Python module, used ONLY for random numbers
-import hashlib                 # normal Python library, used for SHA-256
-
-
-# ---------- prime numbers ----------
 
 def is_probably_prime(n, rounds=40):
-    # Miller-Rabin test: if it says "not prime" it is sure; "prime" is correct
-    # with a chance of error smaller than 1 in 2^80
+
     if n < 2:
         return False
     small_primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]
@@ -40,14 +31,12 @@ def is_probably_prime(n, rounds=40):
 
 def random_prime(bits):
     while True:
-        # random odd number with the top TWO bits set, so p * q always has the full size
         candidate = secrets.randbits(bits) | (3 << (bits - 2)) | 1
         if is_probably_prime(candidate):
             return candidate
 
 
 def mod_inverse(a, m):
-    # extended Euclid: finds x with (a * x) mod m == 1
     old_r, r = a, m
     old_x, x = 1, 0
     while r != 0:
@@ -58,9 +47,6 @@ def mod_inverse(a, m):
         raise ValueError("no inverse")
     return old_x % m
 
-
-# ---------- key generation ----------
-
 def generate_keys(bits=2048):
     e = 65537
     while True:
@@ -69,7 +55,7 @@ def generate_keys(bits=2048):
         if p == q:
             continue
         phi = (p - 1) * (q - 1)
-        if phi % e != 0:          # e must have an inverse mod phi
+        if phi % e != 0:        
             break
     n = p * q
     d = mod_inverse(e, phi)
@@ -77,15 +63,10 @@ def generate_keys(bits=2048):
     private_key = (d, n)
     return public_key, private_key
 
-
-# ---------- signatures (RSA with SHA-256, PKCS#1 v1.5 padding) ----------
-
-# fixed bytes that say "this is a SHA-256 hash" (from the PKCS#1 standard)
 SHA256_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")
 
 
 def padded_hash(message, n):
-    # 00 01 FF FF ... FF 00 + prefix + SHA-256(message), as long as n
     k = (n.bit_length() + 7) // 8
     t = SHA256_PREFIX + hashlib.sha256(message).digest()
     padding = b"\xff" * (k - len(t) - 3)

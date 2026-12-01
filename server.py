@@ -1,8 +1,3 @@
-# server.py - the bank mainframe (Milestone 3)
-# 1. Signed Diffie-Hellman handshake (proves the server's identity, new key every session)
-# 2. Receives transactions encrypted with AES-256-GCM
-# 3. Checks every transaction's digital signature with the client's public key (truststore)
-
 import socket
 import rsa
 import dh
@@ -26,8 +21,7 @@ print("Server waiting for the client...")
 conn, address = server.accept()
 print("Client connected:", address)
 
-# ---------- handshake ----------
-dh_private, dh_public = dh.make_keys()                  # NEW keys for this session
+dh_private, dh_public = dh.make_keys()               
 dh_public_bytes = int_to_bytes(dh_public)
 dh_signature = rsa.sign(dh_public_bytes, server_private)
 send_message(conn, {
@@ -46,7 +40,6 @@ session_key = dh.secret_to_aes_key(dh.shared_secret(dh_private, client_dh_public
 print("Session key created with ephemeral Diffie-Hellman (AES-256)")
 print()
 
-# ---------- transactions ----------
 while True:
     message = receive_message(conn)
     if message is None:
@@ -54,7 +47,6 @@ while True:
 
     client_id = message["client_id"].decode()
 
-    # 1. decrypt with AES-256-GCM (the client_id is the "associated data": not secret, but protected)
     try:
         inner = gcm_decrypt(session_key, message["nonce"], message["ciphertext"],
                             message["tag"], aad=message["client_id"])
@@ -63,7 +55,6 @@ while True:
         send_message(conn, {"status": b"rejected"})
         continue
 
-    # 2. check the client's digital signature with its public key from the truststore
     fields = unpack(inner)
     transaction = fields["transaction"]
     signature = fields["signature"]
