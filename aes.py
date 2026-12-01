@@ -1,14 +1,4 @@
-# aes.py - AES-256 block cipher written from scratch (no libraries)
-# AES encrypts one 16-byte (128-bit) block with a 32-byte (256-bit) key.
-# AES-256 has 14 rounds. Each round: SubBytes, ShiftRows, MixColumns, AddRoundKey.
-# (GCM mode only needs the ENCRYPT direction of AES, so that is all we write.)
-
-
-# ---------- maths in GF(2^8): the "byte field" AES works in ----------
-
 def gf_multiply(a, b):
-    # multiply two bytes the AES way (like normal multiplication, but XOR instead of +,
-    # and reduce with the AES polynomial 0x11B so the result stays one byte)
     result = 0
     for i in range(8):
         if b & 1:
@@ -22,7 +12,7 @@ def gf_multiply(a, b):
 
 
 def gf_inverse(a):
-    # the number x where gf_multiply(a, x) == 1 (0 has no inverse, AES uses 0)
+   
     if a == 0:
         return 0
     for x in range(1, 256):
@@ -42,9 +32,6 @@ def make_sbox():
 
 
 SBOX = make_sbox()
-
-
-# ---------- key expansion: 32-byte key -> 15 round keys of 16 bytes ----------
 
 def expand_key(key):
     if len(key) != 32:
@@ -121,7 +108,6 @@ def aes_encrypt_block(block, round_keys):
 
 
 if __name__ == "__main__":
-    # official test from the AES standard (FIPS-197, appendix C.3)
     key = bytes.fromhex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")
     plaintext = bytes.fromhex("00112233445566778899aabbccddeeff")
     ciphertext = aes_encrypt_block(plaintext, expand_key(key))
